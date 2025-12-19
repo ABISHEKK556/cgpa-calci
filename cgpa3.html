@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GPA & CGPA Calculator - St. Joseph's Institute of Technology</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-900 text-white min-h-screen flex flex-col items-center p-6">
+  <h1 class="text-3xl font-bold mb-4 text-blue-400">St. Joseph's Institute of Technology</h1>
+  <h2 class="text-xl mb-6">GPA & CGPA Calculator</h2>
+
+  <div class="bg-gray-800 p-6 rounded-xl shadow-lg w-full max-w-2xl">
+    <div class="flex flex-col md:flex-row gap-4 mb-4">
+      <select id="department" class="p-2 rounded bg-gray-700 w-full">
+        <option value="">Select Department</option>
+        <option>IT</option>
+        <option>CSE</option>
+        <option>ECE</option>
+        <option>EEE</option>
+        <option>MECH</option>
+        <option>ADS</option>
+      </select>
+      <select id="semester" class="p-2 rounded bg-gray-700 w-full">
+        <option value="">Select Semester</option>
+        <option value="1">Semester 1</option>
+        <option value="2">Semester 2</option>
+        <option value="3">Semester 3</option>
+        <option value="4">Semester 4</option>
+        <option value="5">Semester 5</option>
+        <option value="6">Semester 6</option>
+        <option value="7">Semester 7</option>
+        <option value="8">Semester 8</option>
+      </select>
+    </div>
+
+    <button onclick="loadSubjects()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded w-full mb-4 transition">Load Semester</button>
+
+    <!-- Add Subject Button -->
+    <button onclick="addSubjectField()" class="bg-blue-500 hover:bg-blue-600 text-white font-bold py-2 px-4 rounded w-full mb-4 transition">+ Add Subject</button>
+
+    <div id="subject-container"></div>
+
+    <div class="flex flex-col md:flex-row gap-4 mt-6">
+      <button onclick="calculateGPA()" class="bg-green-600 hover:bg-green-700 font-bold py-2 px-4 rounded transition w-full">Calculate GPA</button>
+      <button onclick="addSemester()" class="bg-yellow-600 hover:bg-yellow-700 font-bold py-2 px-4 rounded transition w-full">Add Semester to CGPA</button>
+      <button onclick="calculateCGPA()" class="bg-purple-600 hover:bg-purple-700 font-bold py-2 px-4 rounded transition w-full">Calculate Final CGPA</button>
+    </div>
+
+    <div id="result" class="mt-6 text-center"></div>
+    <div id="cgpa-summary" class="mt-4 text-sm text-gray-300"></div>
+  </div>
+
+  <script>
+    
+
+    const gradePoints = { "O": 10, "A+": 9, "A": 8, "B+": 7, "B": 6 };
+    let semesterGPAs = [];
+    let subjectIndex = 0;
+
+    function loadSubjects() { subjectIndex = 0;
+      const dept = document.getElementById('department').value;
+      const sem = document.getElementById('semester').value;
+      const container = document.getElementById('subject-container');
+      container.innerHTML = '';
+
+      if (!dept || !sem) {
+        container.innerHTML = "<p class='text-red-400 text-center'>Please select department and semester.</p>";
+        return;
+      }
+
+      container.innerHTML = `
+        <h3 class='text-lg font-semibold mb-3 text-center text-blue-300'>${dept} - Semester ${sem}</h3>
+        <div id='subjects-area'></div>
+      `;
+
+      const subList = subjects[sem];
+      subList.forEach((sub) => addSubjectField(sub));
+    }
+
+    function addSubjectField(subName = "") {
+      const area = document.getElementById("subjects-area");
+      let row = document.createElement("div");
+      row.className = "flex flex-col md:flex-row items-center justify-between gap-2 mb-2";
+      row.id = `sub-row-${subjectIndex}`;
+
+      row.innerHTML = `
+        <input value="${subName}" placeholder="Subject Name" class="p-2 rounded bg-gray-700 w-full md:w-1/3" id="sub-${subjectIndex}">
+        <input type="number" id="credit-${subjectIndex}" placeholder="Credit" class="p-2 rounded bg-gray-700 w-full md:w-1/4" min="1">
+        <select id="grade-${subjectIndex}" class="p-2 rounded bg-gray-700 w-full md:w-1/4">
+          <option value="">Grade</option>
+          <option>O</option>
+          <option>A+</option>
+          <option>A</option>
+          <option>B+</option>
+          <option>B</option>
+        </select>
+        <button onclick="removeSubject(${subjectIndex})" class="bg-red-600 px-3 py-1 rounded">✖</button>
+      `;
+
+      area.appendChild(row);
+      subjectIndex++;
+    }
+
+    function removeSubject(index) {
+      document.getElementById(`sub-row-${index}`).remove();
+    }
+
+    function calculateGPA() {
+      let totalPoints = 0, totalCredits = 0;
+      const creditInputs = document.querySelectorAll('[id^="credit-"]');
+
+      creditInputs.forEach((input) => {
+        const index = input.id.split("-")[1];
+        const credit = parseFloat(input.value);
+        const grade = document.getElementById(`grade-${index}`).value;
+        if (!credit || !grade) return;
+        totalCredits += credit;
+        totalPoints += credit * gradePoints[grade];
+      });
+
+      const gpa = totalCredits ? (totalPoints / totalCredits).toFixed(2) : 0;
+      document.getElementById('result').innerHTML = `<div class="bg-green-700 p-4 rounded-xl mt-4 text-xl font-semibold">GPA: ${gpa}</div>`;
+      return parseFloat(gpa);
+    }
+
+    function addSemester() {
+      const gpa = calculateGPA();
+      if (!gpa) {
+        alert("Please calculate GPA first.");
+        return;
+      }
+      semesterGPAs.push(gpa);
+      document.getElementById('cgpa-summary').innerHTML += `<p>Semester ${semesterGPAs.length}: GPA = ${gpa}</p>`;
+      document.getElementById('result').innerHTML = `<div class="bg-yellow-700 p-4 rounded-xl mt-4 text-lg">Semester ${semesterGPAs.length} added to CGPA list ✅</div>`;
+    }
+
+    function calculateCGPA() {
+      if (semesterGPAs.length === 0) {
+        alert("No semesters added yet!");
+        return;
+      }
+      const sum = semesterGPAs.reduce((a, b) => a + b, 0);
+      const cgpa = (sum / semesterGPAs.length).toFixed(2);
+      document.getElementById('result').innerHTML = `
+        <div class="bg-purple-700 p-6 rounded-2xl mt-6 text-2xl font-bold animate-pulse">🎓 Final CGPA: ${cgpa}</div>
+      `;
+    }
+  </script>
+</body>
+</html>
